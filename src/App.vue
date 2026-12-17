@@ -288,13 +288,23 @@ function pickRandomReference() {
   return refs[Math.floor(Math.random() * refs.length)];
 }
 
-function buildImagePrompt() {
+function buildPromptWithRandomReference(template) {
   const chosen = pickRandomReference();
-  const template = settings.value.prompt_image || "";
   return {
-    prompt: template.replaceAll("{reference}", chosen || "(no reference available)"),
+    prompt: String(template || "").replaceAll(
+      "{reference}",
+      chosen || "(no reference available)"
+    ),
     referenceUrl: chosen,
   };
+}
+
+function buildImagePrompt() {
+  return buildPromptWithRandomReference(settings.value.prompt_image);
+}
+
+function buildVideoPrompt() {
+  return buildPromptWithRandomReference(settings.value.prompt_video);
 }
 
 function assertCanGenerate() {
@@ -329,9 +339,14 @@ async function startVideo() {
   statusText.value = "Sending your image to Grok for video";
 
   try {
+    const { prompt, referenceUrl } = buildVideoPrompt();
+    if (referenceUrl) {
+      console.info("[startVideo] random scene reference:", referenceUrl);
+    }
+
     const startData = await startVideoGeneration({
       imageDataUrl: imageDataUrl.value,
-      prompt: settings.value.prompt_video,
+      prompt,
       model: settings.value.model,
       duration: Number(settings.value.duration) || 8,
       resolution: settings.value.resolution || "720p",
@@ -524,7 +539,7 @@ async function bootstrapStyleConfig() {
     referenceUrls.value = Array.isArray(config.references) ? config.references : [];
     settings.value = {
       ...settings.value,
-      prompt_video: config.prompt_video || config.prompt || settings.value.prompt_video,
+      prompt_video: config.prompt_video || settings.value.prompt_video,
       prompt_image: config.prompt_image || settings.value.prompt_image,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.value));

@@ -31,16 +31,16 @@ function expandConfig(raw, { origin, style }) {
   });
 
   const refsText = absoluteReferences.join("\n");
-  const promptVideo = expandPrompt(raw.prompt_video || raw.prompt || "", refsText);
-  const promptImage = expandPrompt(raw.prompt_image || raw.prompt || "", refsText);
+  const promptVideo = expandPrompt(raw.prompt_video || "", refsText);
+  const promptImage = expandPrompt(raw.prompt_image || "", refsText);
+
+  const { prompt: _legacyPrompt, ...rest } = raw;
 
   return {
-    ...raw,
+    ...rest,
     style: raw.style || style,
     prompt_video: promptVideo,
     prompt_image: promptImage,
-    // backward-compatible alias
-    prompt: promptVideo,
     references: absoluteReferences,
     logoUrl: `${assetBase}/logo.png`,
     styleSheetUrl: `${assetBase}/style.css`,
