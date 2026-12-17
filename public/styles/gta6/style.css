@@ -1,0 +1,223 @@
+/* GTA VI / Leonida theme — overrides app tokens + atmosphere */
+
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap");
+
+:root {
+  --color-pine: #1a0a2e;
+  --color-pine-deep: #0a0614;
+  --color-holly: #ff2d95;
+  --color-holly-bright: #ff4fb0;
+  --color-gold: #ff8a3d;
+  --color-gold-soft: #ffc26b;
+  --color-snow: #f4f0ff;
+  --color-snow-dim: #c9bfd9;
+  --color-ink: #0a0614;
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+  --font-brand: "Bebas Neue", Impact, sans-serif;
+  --font-body: "Source Sans 3", system-ui, sans-serif;
+
+  --gta-cyan: #2de2e6;
+  --gta-magenta: #ff2d95;
+  --gta-sunset: #ff6b35;
+  --gta-violet: #6b2d9b;
+  --gta-night: #07040f;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  color: var(--color-snow);
+  background: var(--gta-night);
+  overflow-x: hidden;
+}
+
+/* Atmosphere: Vice City night sky instead of snow */
+.gta-atmosphere {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.gta-atmosphere__sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -5%, rgba(255, 45, 149, 0.38), transparent 58%),
+    radial-gradient(ellipse 50% 40% at 92% 18%, rgba(45, 226, 230, 0.22), transparent 55%),
+    radial-gradient(ellipse 45% 35% at 8% 75%, rgba(107, 45, 155, 0.45), transparent 55%),
+    linear-gradient(180deg, #1a0a2e 0%, #0a0614 42%, #05030a 100%);
+}
+
+.gta-atmosphere__grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  background-image:
+    linear-gradient(rgba(45, 226, 230, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 45, 149, 0.25) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 35%, #000 70%, transparent 100%);
+  animation: gta-grid-drift 28s linear infinite;
+}
+
+.gta-atmosphere__sun {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  width: min(42vw, 280px);
+  height: min(42vw, 280px);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 55%, #ffd27a 0%, #ff6b35 38%, #ff2d95 68%, transparent 72%);
+  filter: blur(2px);
+  opacity: 0.85;
+  animation: gta-sun-pulse 6s ease-in-out infinite;
+}
+
+.gta-atmosphere__horizon {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 32vh;
+  background:
+    linear-gradient(180deg, transparent, rgba(5, 3, 10, 0.85)),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 18px,
+      rgba(255, 45, 149, 0.12) 18px 20px,
+      transparent 20px 38px,
+      rgba(45, 226, 230, 0.1) 38px 40px
+    );
+  opacity: 0.9;
+}
+
+@keyframes gta-grid-drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(48px);
+  }
+}
+
+@keyframes gta-sun-pulse {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateX(-50%) scale(1.04);
+    opacity: 0.95;
+  }
+}
+
+@keyframes gta-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes gta-neon-flicker {
+  0%,
+  19%,
+  21%,
+  100% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0.72;
+  }
+}
+
+.animate-rise,
+.animate-rise-delay {
+  animation-name: gta-rise;
+}
+
+/* Brand title = official logo */
+.app-logo {
+  display: block;
+  width: min(100%, 420px);
+  max-height: 180px;
+  margin-inline: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(255, 45, 149, 0.45)) drop-shadow(0 0 28px rgba(45, 226, 230, 0.25));
+  animation: gta-neon-flicker 7s step-end infinite;
+}
+
+.app-tagline {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gta-cyan);
+  text-shadow: 0 0 12px rgba(45, 226, 230, 0.45);
+}
+
+.app-headline {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.brand-gradient {
+  background: linear-gradient(120deg, var(--gta-cyan) 0%, #fff 35%, var(--gta-magenta) 70%, var(--gta-sunset) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 24px rgba(255, 45, 149, 0.35));
+}
+
+/* Replace Christmas gift / tree ornaments */
+.gift-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background:
+    linear-gradient(135deg, rgba(45, 226, 230, 0.35), transparent 55%),
+    linear-gradient(225deg, rgba(255, 45, 149, 0.55), rgba(255, 107, 53, 0.35));
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.15),
+    0 10px 28px rgba(255, 45, 149, 0.35);
+}
+
+.gift-icon::before,
+.gift-icon::after {
+  content: none;
+}
+
+.tree-ornament {
+  border-radius: 50%;
+  background:
+    conic-gradient(from 180deg, var(--gta-magenta), var(--gta-cyan), var(--gta-sunset), var(--gta-magenta));
+  box-shadow: 0 0 18px rgba(255, 45, 149, 0.45);
+}
+
+.tree-ornament::before,
+.tree-ornament::after {
+  content: none;
+}
+
+/* Buttons / panels get sharper GTA edges */
+button {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Hide leftover snowflakes if present */
+.animate-fall {
+  display: none !important;
+}

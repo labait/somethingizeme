@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@theme {
+  /* Defaults overridden at runtime by public/styles/[STYLE]/style.css */
+  --color-pine: #1a0a2e;
+  --color-pine-deep: #0a0614;
+  --color-holly: #ff2d95;
+  --color-holly-bright: #ff4fb0;
+  --color-gold: #ff8a3d;
+  --color-gold-soft: #ffc26b;
+  --color-snow: #f4f0ff;
+  --color-snow-dim: #c9bfd9;
+  --color-ink: #0a0614;
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+  --font-brand: "Bebas Neue", Impact, sans-serif;
+  --font-body: "Source Sans 3", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    color: var(--color-snow);
+    background: var(--color-pine-deep);
+    overflow-x: hidden;
+  }
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-10vh) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(110vh) translateX(40px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-ornament {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75% {
+    content: "...";
+  }
+}
+
+.animate-rise {
+  animation: rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-rise-delay {
+  animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.animate-fall {
+  animation: fall linear infinite;
+}
+
+.animate-bob {
+  animation: bob 2.8s ease-in-out infinite;
+}
+
+.animate-spin-ring {
+  animation: spin 1s linear infinite;
+}
+
+.animate-pulse-ornament {
+  animation: pulse-ornament 1.6s ease-in-out infinite;
+}
+
+.loading-dots::after {
+  content: "";
+  animation: dots 1.4s steps(4, end) infinite;
+}
+
+.brand-gradient {
+  background: linear-gradient(135deg, var(--color-gold-soft) 0%, var(--color-gold) 40%, var(--color-holly-bright) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 24px rgba(212, 160, 23, 0.35));
+}
+
+.gift-icon {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--color-holly-bright), var(--color-holly));
+  box-shadow: 0 8px 24px rgba(196, 30, 58, 0.4);
+}
+
+.gift-icon::before {
+  content: "";
+  position: absolute;
+  inset: 17px 16px 15px;
+  background:
+    linear-gradient(var(--color-holly) 0 0) center / 100% 8px no-repeat,
+    linear-gradient(var(--color-holly) 0 0) center / 8px 100% no-repeat,
+    linear-gradient(180deg, var(--color-gold-soft), var(--color-gold));
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(26, 18, 8, 0.15);
+}
+
+.gift-icon::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 18px;
+  height: 10px;
+  transform: translateX(-50%);
+  border: 3px solid var(--color-gold-soft);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+}
+
+.tree-ornament {
+  position: relative;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 18%, var(--color-gold-soft) 0 4px, transparent 5px),
+    radial-gradient(circle at 40% 35%, #1a6b4f, var(--color-pine));
+  box-shadow: inset 0 0 0 2px rgba(240, 215, 140, 0.35);
+}
+
+.tree-ornament::before,
+.tree-ornament::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+}
+
+.tree-ornament::before {
+  top: 18px;
+  border-bottom: 16px solid #0f5a40;
+}
+
+.tree-ornament::after {
+  top: 30px;
+  border-left-width: 18px;
+  border-right-width: 18px;
+  border-bottom: 18px solid #147a56;
+}

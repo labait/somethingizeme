@@ -1,0 +1,5 @@
+# prompts
+
+## init
+
+> Ora l'applicazione non fa uno stile specifico o meglio ne fa diversi lo stile specifico è definito nella varia STYLE, ci vuole un endpoint  /config lato server che restituisce il contenuto del file /public/styles/[style]/@config.json E nel farlo sostituisce nella chiave prompt il placeholder {referenes} con la lista di urla assoluti di tutte le immagini definite nella chiave references in modo che poi il prompt possa essere utilizzato per la chiamata al servizio di generazione e trovare nel testo del prompt stesso già tutti gli URL delle immagini di riferimento; lo stile dell'applicazione deve essere definita style.css sempre dentro la cartellla public/styles/[style]/style.css, questa versione, quindi stila tutta l'applicazione in style gta6 (il videogioco) e fai in modo di mettere come titolo dell'applicazione un file public/styles/[style]/logo.png che prenderai cercando il logo ufficiale gta6 online; 
