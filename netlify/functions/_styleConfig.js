@@ -15,6 +15,12 @@ function resolveConfigPath(style) {
   return candidates.find((path) => existsSync(path)) || null;
 }
 
+function expandPrompt(text, refsText) {
+  return String(text || "")
+    .replaceAll("{references}", refsText)
+    .replaceAll("{referenes}", refsText);
+}
+
 function expandConfig(raw, { origin, style }) {
   const baseOrigin = String(origin || "").replace(/\/$/, "");
   const assetBase = `${baseOrigin}/styles/${style}`;
@@ -25,14 +31,16 @@ function expandConfig(raw, { origin, style }) {
   });
 
   const refsText = absoluteReferences.join("\n");
-  const prompt = String(raw.prompt || "")
-    .replaceAll("{references}", refsText)
-    .replaceAll("{referenes}", refsText);
+  const promptVideo = expandPrompt(raw.prompt_video || raw.prompt || "", refsText);
+  const promptImage = expandPrompt(raw.prompt_image || raw.prompt || "", refsText);
 
   return {
     ...raw,
     style: raw.style || style,
-    prompt,
+    prompt_video: promptVideo,
+    prompt_image: promptImage,
+    // backward-compatible alias
+    prompt: promptVideo,
     references: absoluteReferences,
     logoUrl: `${assetBase}/logo.png`,
     styleSheetUrl: `${assetBase}/style.css`,
@@ -45,7 +53,6 @@ async function readRawConfig(style, origin) {
     return JSON.parse(readFileSync(configPath, "utf8"));
   }
 
-  // Netlify: public/styles is also published as static assets under /styles/
   const url = `${String(origin || "").replace(/\/$/, "")}/styles/${style}/config.json`;
   const response = await fetch(url);
   if (!response.ok) {
@@ -58,7 +65,8 @@ async function readRawConfig(style, origin) {
 
 /**
  * Load public/styles/[style]/config.json and expand {references}
- * in the prompt to absolute image URLs.
+ * in prompt_image / prompt_video to absolute image URLs.
+ * Leaves {reference} for the client to fill with a random pick.
  */
 export async function loadStyleConfig({ origin, style = getStyleName() }) {
   const safeStyle = style.replace(/[^a-zA-Z0-9_-]/g, "");

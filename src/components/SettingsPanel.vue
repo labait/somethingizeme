@@ -27,11 +27,11 @@ watch(
   >
     <h2 class="font-brand text-xl font-bold">Generation settings</h2>
     <p class="mt-1 mb-4 text-base leading-snug text-snow-dim">
-      The API key stays on Netlify (`XAI_API_KEY`). Here you only adjust model, duration, and prompt.
+      The API key stays on Netlify (`XAI_API_KEY`). Adjust models, duration, and prompts here.
     </p>
 
     <div class="mb-3.5 flex flex-col gap-1.5">
-      <label for="model" class="text-base font-semibold text-gold-soft">Model</label>
+      <label for="model" class="text-base font-semibold text-gold-soft">Video model</label>
       <select
         id="model"
         v-model="form.model"
@@ -39,6 +39,18 @@ watch(
       >
         <option value="grok-imagine-video-1.5-lite">grok-imagine-video-1.5-lite (cheaper)</option>
         <option value="grok-imagine-video-1.5">grok-imagine-video-1.5 (higher quality)</option>
+      </select>
+    </div>
+
+    <div class="mb-3.5 flex flex-col gap-1.5">
+      <label for="imageModel" class="text-base font-semibold text-gold-soft">Image model</label>
+      <select
+        id="imageModel"
+        v-model="form.imageModel"
+        class="w-full rounded-[0.65rem] border border-snow/18 bg-[#041510]/65 px-3.5 py-2.5 text-base text-snow outline-none focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-gold/55"
+      >
+        <option value="grok-imagine-image-2.0">grok-imagine-image-2.0</option>
+        <option value="grok-imagine-image">grok-imagine-image</option>
       </select>
     </div>
 
@@ -55,7 +67,7 @@ watch(
     </div>
 
     <div class="mb-3.5 flex flex-col gap-1.5">
-      <label for="resolution" class="text-base font-semibold text-gold-soft">Resolution</label>
+      <label for="resolution" class="text-base font-semibold text-gold-soft">Video resolution</label>
       <select
         id="resolution"
         v-model="form.resolution"
@@ -68,10 +80,19 @@ watch(
     </div>
 
     <div class="mb-3.5 flex flex-col gap-1.5">
-      <label for="prompt" class="text-base font-semibold text-gold-soft">Prompt</label>
+      <label for="prompt_image" class="text-base font-semibold text-gold-soft">Image prompt</label>
       <textarea
-        id="prompt"
-        v-model="form.prompt"
+        id="prompt_image"
+        v-model="form.prompt_image"
+        class="min-h-24 w-full resize-y rounded-[0.65rem] border border-snow/18 bg-[#041510]/65 px-3.5 py-2.5 text-base leading-snug text-snow outline-none focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-gold/55"
+      />
+    </div>
+
+    <div class="mb-3.5 flex flex-col gap-1.5">
+      <label for="prompt_video" class="text-base font-semibold text-gold-soft">Video prompt</label>
+      <textarea
+        id="prompt_video"
+        v-model="form.prompt_video"
         class="min-h-24 w-full resize-y rounded-[0.65rem] border border-snow/18 bg-[#041510]/65 px-3.5 py-2.5 text-base leading-snug text-snow outline-none focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-gold/55"
       />
     </div>

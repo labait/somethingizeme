@@ -9,6 +9,9 @@
   [functions."generate-video"]
     timeout = 26
 
+  [functions."generate-image"]
+    timeout = 26
+
   [functions."download-video"]
     timeout = 26
 

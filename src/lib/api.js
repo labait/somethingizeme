@@ -34,6 +34,21 @@ export async function startVideoGeneration(payload) {
   return response.json();
 }
 
+export async function startImageGeneration(payload) {
+  const response = await fetch("/api/generate-image", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(await parseError(response));
+  }
+
+  return response.json();
+}
+
 export async function getVideoStatus(requestId) {
   const response = await fetch(`/api/video-status?id=${encodeURIComponent(requestId)}`);
 

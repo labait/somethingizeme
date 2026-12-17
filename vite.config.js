@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
-import { pollStatus, startGeneration } from "./netlify/functions/_xai.js";
+import { pollStatus, startGeneration, startImageEdit } from "./netlify/functions/_xai.js";
 import {
   consumeGeneration,
   MAX_GENERATIONS_PER_DAY,
@@ -37,70 +37,85 @@ function localApiPlugin() {
           return;
         }
 
+        async function handleGenerate(req, res, runner) {
+          const chunks = [];
+          for await (const chunk of req) chunks.push(chunk);
+          const raw = Buffer.concat(chunks).toString("utf8");
+          const payload = JSON.parse(raw || "{}");
+          const apiKey = process.env.XAI_API_KEY;
+
+          if (!apiKey) {
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json");
+            res.end(
+              JSON.stringify({
+                error:
+                  "XAI_API_KEY missing. Create a .env file with XAI_API_KEY=... (see .env.example).",
+              })
+            );
+            return;
+          }
+
+          const generation = consumeGeneration(req.headers.cookie || "");
+          if (!generation.allowed) {
+            res.statusCode = 429;
+            res.setHeader("Content-Type", "application/json");
+            if (generation.setCookie) res.setHeader("Set-Cookie", generation.setCookie);
+            res.end(
+              JSON.stringify({
+                error: generation.error,
+                generations: {
+                  used: generation.state.count,
+                  remaining: generation.state.remaining,
+                  limit: MAX_GENERATIONS_PER_DAY,
+                  debug: false,
+                },
+              })
+            );
+            return;
+          }
+
+          const result = await runner(apiKey, payload);
+          res.statusCode = result.status;
+          res.setHeader("Content-Type", "application/json");
+          if (result.status >= 200 && result.status < 300) {
+            if (generation.setCookie) res.setHeader("Set-Cookie", generation.setCookie);
+            res.end(
+              JSON.stringify({
+                ...result.body,
+                generations: {
+                  used: generation.state.count,
+                  remaining: generation.debug
+                    ? MAX_GENERATIONS_PER_DAY
+                    : generation.state.remaining,
+                  limit: MAX_GENERATIONS_PER_DAY,
+                  debug: Boolean(generation.debug),
+                },
+              })
+            );
+            return;
+          }
+          res.end(JSON.stringify(result.body));
+        }
+
         if (url.pathname === "/api/generate-video" && req.method === "POST") {
           try {
-            const chunks = [];
-            for await (const chunk of req) chunks.push(chunk);
-            const raw = Buffer.concat(chunks).toString("utf8");
-            const payload = JSON.parse(raw || "{}");
-            const apiKey = process.env.XAI_API_KEY;
-
-            if (!apiKey) {
-              res.statusCode = 500;
-              res.setHeader("Content-Type", "application/json");
-              res.end(
-                JSON.stringify({
-                  error:
-                    "XAI_API_KEY mancante. Crea un file .env con XAI_API_KEY=... (vedi .env.example).",
-                })
-              );
-              return;
-            }
-
-            const generation = consumeGeneration(req.headers.cookie || "");
-            if (!generation.allowed) {
-              res.statusCode = 429;
-              res.setHeader("Content-Type", "application/json");
-              if (generation.setCookie) res.setHeader("Set-Cookie", generation.setCookie);
-              res.end(
-                JSON.stringify({
-                  error: generation.error,
-                  generations: {
-                    used: generation.state.count,
-                    remaining: generation.state.remaining,
-                    limit: MAX_GENERATIONS_PER_DAY,
-                    debug: false,
-                  },
-                })
-              );
-              return;
-            }
-
-            const result = await startGeneration(apiKey, payload);
-            res.statusCode = result.status;
-            res.setHeader("Content-Type", "application/json");
-            if (result.status >= 200 && result.status < 300) {
-              if (generation.setCookie) res.setHeader("Set-Cookie", generation.setCookie);
-              res.end(
-                JSON.stringify({
-                  ...result.body,
-                  generations: {
-                    used: generation.state.count,
-                    remaining: generation.debug
-                      ? MAX_GENERATIONS_PER_DAY
-                      : generation.state.remaining,
-                    limit: MAX_GENERATIONS_PER_DAY,
-                    debug: Boolean(generation.debug),
-                  },
-                })
-              );
-              return;
-            }
-            res.end(JSON.stringify(result.body));
+            await handleGenerate(req, res, startGeneration);
           } catch (err) {
             res.statusCode = 500;
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ error: err.message || "Errore locale" }));
+            res.end(JSON.stringify({ error: err.message || "Local error" }));
+          }
+          return;
+        }
+
+        if (url.pathname === "/api/generate-image" && req.method === "POST") {
+          try {
+            await handleGenerate(req, res, startImageEdit);
+          } catch (err) {
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ error: err.message || "Local error" }));
           }
           return;
         }

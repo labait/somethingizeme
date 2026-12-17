@@ -1,6 +1,11 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { fetchAppConfig, getVideoStatus, startVideoGeneration } from "./lib/api.js";
+import {
+  fetchAppConfig,
+  getVideoStatus,
+  startImageGeneration,
+  startVideoGeneration,
+} from "./lib/api.js";
 import { compressImage, fileToDataUrl } from "./lib/image.js";
 import { DEFAULT_SETTINGS, STORAGE_KEY } from "./lib/constants.js";
 import {
@@ -21,7 +26,12 @@ function loadSettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    const merged = { ...DEFAULT_SETTINGS, ...parsed };
+    if (!merged.prompt_video && parsed.prompt) merged.prompt_video = parsed.prompt;
+    if (!merged.prompt_image && parsed.prompt) merged.prompt_image = parsed.prompt;
+    delete merged.prompt;
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -47,7 +57,10 @@ const settings = ref(loadSettings());
 const dragOver = ref(false);
 const imageDataUrl = ref("");
 const imageName = ref("");
-const videoUrl = ref("");
+const resultUrl = ref("");
+const resultType = ref("video");
+const lastMode = ref("video");
+const referenceUrls = ref([]);
 const requestId = ref("");
 const error = ref("");
 const statusText = ref("Preparing your scene");
@@ -122,7 +135,7 @@ async function acceptFile(file) {
     const raw = await fileToDataUrl(file);
     imageDataUrl.value = await compressImage(raw);
     imageName.value = file.name || "photo.jpg";
-    videoUrl.value = "";
+    resultUrl.value = "";
     step.value = "preview";
   } catch (err) {
     error.value = err.message || "Could not load the image.";
@@ -164,7 +177,7 @@ async function onCameraCapture(dataUrl) {
   try {
     imageDataUrl.value = await compressImage(dataUrl);
     imageName.value = `shot-${Date.now()}.jpg`;
-    videoUrl.value = "";
+    resultUrl.value = "";
     step.value = "preview";
   } catch (err) {
     error.value = err.message || "Could not save the capture.";
@@ -207,7 +220,8 @@ async function pollUntilDone(id) {
             reject(new Error("Generation finished but no video URL was returned."));
             return;
           }
-          videoUrl.value = url;
+          resultUrl.value = url;
+          resultType.value = "video";
           step.value = "result";
           resolve(url);
           return;
@@ -230,30 +244,51 @@ async function pollUntilDone(id) {
   });
 }
 
-async function startGeneration() {
+function pickRandomReference() {
+  const refs = referenceUrls.value;
+  if (!Array.isArray(refs) || refs.length === 0) return "";
+  return refs[Math.floor(Math.random() * refs.length)];
+}
+
+function buildImagePrompt() {
+  const chosen = pickRandomReference();
+  const template = settings.value.prompt_image || "";
+  return {
+    prompt: template.replaceAll("{reference}", chosen || "(no reference available)"),
+    referenceUrl: chosen,
+  };
+}
+
+function assertCanGenerate() {
   error.value = "";
   if (!imageDataUrl.value) {
     error.value = "Upload an image first.";
-    return;
+    return false;
   }
-
   refreshGenerations();
   if (!debugMode.value && generationsRemaining.value <= 0) {
-    error.value = `You reached the daily limit of ${MAX_GENERATIONS_PER_DAY} videos. Come back tomorrow!`;
-    return;
+    error.value = `You reached the daily limit of ${MAX_GENERATIONS_PER_DAY} generations. Come back tomorrow!`;
+    return false;
   }
+  return true;
+}
+
+async function startVideo() {
+  if (!assertCanGenerate()) return;
 
   clearPoll();
   abortPoll = false;
+  lastMode.value = "video";
   step.value = "loading";
-  videoUrl.value = "";
+  resultUrl.value = "";
+  resultType.value = "video";
   requestId.value = "";
-  statusText.value = "Sending your image to Grok";
+  statusText.value = "Sending your image to Grok for video";
 
   try {
     const startData = await startVideoGeneration({
       imageDataUrl: imageDataUrl.value,
-      prompt: settings.value.prompt,
+      prompt: settings.value.prompt_video,
       model: settings.value.model,
       duration: Number(settings.value.duration) || 8,
       resolution: settings.value.resolution || "720p",
@@ -262,7 +297,8 @@ async function startGeneration() {
     syncGenerationsFromResponse(startData);
 
     if (startData.video?.url) {
-      videoUrl.value = startData.video.url;
+      resultUrl.value = startData.video.url;
+      resultType.value = "video";
       step.value = "result";
       return;
     }
@@ -282,10 +318,56 @@ async function startGeneration() {
   }
 }
 
+async function startImage() {
+  if (!assertCanGenerate()) return;
+
+  clearPoll();
+  abortPoll = false;
+  lastMode.value = "image";
+  step.value = "loading";
+  resultUrl.value = "";
+  resultType.value = "image";
+  requestId.value = "";
+  statusText.value = "Sending your image to Grok for a still";
+
+  try {
+    const { prompt, referenceUrl } = buildImagePrompt();
+    const startData = await startImageGeneration({
+      imageDataUrl: imageDataUrl.value,
+      prompt,
+      referenceUrl,
+      imageModel: settings.value.imageModel,
+    });
+
+    syncGenerationsFromResponse(startData);
+
+    const url = startData.image?.url || startData.data?.[0]?.url || startData.url;
+    if (!url) {
+      throw new Error("Image generation finished but no image URL was returned.");
+    }
+
+    resultUrl.value = url;
+    resultType.value = "image";
+    step.value = "result";
+  } catch (err) {
+    refreshGenerations();
+    error.value = err?.message || String(err);
+    step.value = imageDataUrl.value ? "preview" : "welcome";
+  }
+}
+
+function regenerate() {
+  if (lastMode.value === "image") {
+    startImage();
+    return;
+  }
+  startVideo();
+}
+
 function resetToUpload() {
   clearPoll();
   error.value = "";
-  videoUrl.value = "";
+  resultUrl.value = "";
   requestId.value = "";
   step.value = imageDataUrl.value ? "preview" : "welcome";
 }
@@ -294,50 +376,23 @@ function newPhoto() {
   clearPoll();
   imageDataUrl.value = "";
   imageName.value = "";
-  videoUrl.value = "";
+  resultUrl.value = "";
   requestId.value = "";
   error.value = "";
   step.value = "welcome";
 }
 
-function downloadVideo() {
-  if (!videoUrl.value) return;
-  error.value = "";
-
-  // Open the CDN URL directly. Do not proxy MP4 bytes through Netlify Functions
-  // (sync response limit ~6MB; base64 makes it worse) and do not fetch()+blob
-  // (vidgen.x.ai has no CORS for browser reads).
-  const filename = `gta6-yourself-${Date.now()}.mp4`;
-  const a = document.createElement("a");
-  a.href = videoUrl.value;
-  a.target = "_blank";
-  a.rel = "noopener";
-  a.download = filename;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-async function shareVideo() {
-  if (!videoUrl.value) return;
+async function shareResult() {
+  if (!resultUrl.value) return;
+  const isVideo = resultType.value === "video";
   const shareData = {
     title: "Somethingize Me · GTA VI",
-    text: "Check out my GTA VI style video!",
-    url: videoUrl.value,
+    text: isVideo ? "Check out my GTA VI style video!" : "Check out my GTA VI style image!",
+    url: resultUrl.value,
   };
 
   try {
     if (navigator.share) {
-      if (navigator.canShare) {
-        const res = await fetch(videoUrl.value);
-        const blob = await res.blob();
-        const file = new File([blob], "gta6-yourself.mp4", { type: blob.type || "video/mp4" });
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ ...shareData, files: [file] });
-          return;
-        }
-      }
       await navigator.share(shareData);
       return;
     }
@@ -346,10 +401,10 @@ async function shareVideo() {
   }
 
   try {
-    await navigator.clipboard.writeText(videoUrl.value);
-    alert("Video link copied to clipboard.");
+    await navigator.clipboard.writeText(resultUrl.value);
+    alert("Link copied to clipboard.");
   } catch {
-    window.open(videoUrl.value, "_blank", "noopener,noreferrer");
+    window.open(resultUrl.value, "_blank", "noopener,noreferrer");
   }
 }
 
@@ -360,10 +415,13 @@ async function bootstrapStyleConfig() {
     logoUrl.value = config.logoUrl || "";
     appTitle.value = config.title || "";
     appInstructions.value = config.instructions || "";
-    if (config.prompt) {
-      settings.value = { ...settings.value, prompt: config.prompt };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.value));
-    }
+    referenceUrls.value = Array.isArray(config.references) ? config.references : [];
+    settings.value = {
+      ...settings.value,
+      prompt_video: config.prompt_video || config.prompt || settings.value.prompt_video,
+      prompt_image: config.prompt_image || settings.value.prompt_image,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.value));
     if (config.style) {
       document.title = `Somethingize Me · ${String(config.style).toUpperCase()}`;
     }
@@ -458,9 +516,16 @@ onBeforeUnmount(() => {
         <button
           class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
           type="button"
-          @click="startGeneration"
+          @click="startImage"
         >
-          Enter GTA VI
+          Generate image
+        </button>
+        <button
+          class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-gold-soft to-gold px-5 py-2.5 font-brand text-base font-bold text-ink shadow-[0_10px_28px_rgba(212,160,23,0.28)] transition hover:-translate-y-0.5 max-sm:w-full"
+          type="button"
+          @click="startVideo"
+        >
+          Generate video
         </button>
         <button
           class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
@@ -488,10 +553,10 @@ onBeforeUnmount(() => {
 
     <ResultView
       v-else-if="step === 'result'"
-      :video-url="videoUrl"
-      @download="downloadVideo"
-      @share="shareVideo"
-      @regenerate="startGeneration"
+      :media-url="resultUrl"
+      :media-type="resultType"
+      @share="shareResult"
+      @regenerate="regenerate"
       @new-photo="newPhoto"
     />
 
