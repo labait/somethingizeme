@@ -14,9 +14,9 @@ defineEmits(["cancel"]);
 </script>
 
 <template>
-  <section class="animate-rise mt-7 w-full" aria-live="polite">
+  <section class="animate-rise mt-3 w-full" aria-live="polite">
     <div
-      class="mx-auto flex w-full max-w-full flex-col items-center justify-center gap-5 px-4 py-10 text-center"
+      class="mx-auto flex w-full max-w-full flex-col items-center justify-center gap-3 px-4 py-4 text-center"
     >
       <div class="relative mx-auto h-[88px] w-[88px]" role="status" aria-label="Loading">
         <div

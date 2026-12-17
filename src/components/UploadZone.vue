@@ -10,9 +10,9 @@ defineEmits(["open-file", "open-camera", "drag-over", "drag-leave", "drop"]);
 </script>
 
 <template>
-  <section class="animate-rise-delay mt-7">
+  <section class="animate-rise-delay mt-3">
     <div
-      class="relative flex min-h-60 cursor-pointer flex-col items-center justify-center gap-3 rounded-[1.25rem] border-2 border-dashed border-gold-soft/45 px-6 py-8 transition hover:-translate-y-0.5 hover:border-gold hover:shadow-[0_0_0_4px_rgba(212,160,23,0.15),0_20px_50px_rgba(0,0,0,0.25)]"
+      class="relative flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-[1rem] border-2 border-dashed border-gold-soft/45 px-4 py-4 transition hover:-translate-y-0.5 hover:border-gold hover:shadow-[0_0_0_4px_rgba(212,160,23,0.15),0_20px_50px_rgba(0,0,0,0.25)]"
       :class="
         dragOver
           ? 'border-gold bg-gradient-to-b from-holly/18 to-pine-deep/80 shadow-[0_0_0_4px_rgba(212,160,23,0.15)]'
@@ -28,19 +28,19 @@ defineEmits(["open-file", "open-camera", "drag-over", "drag-leave", "drop"]);
       @drop="$emit('drop', $event)"
     >
       <div class="gift-icon animate-bob" aria-hidden="true" />
-      <p class="m-0 font-brand text-2xl font-bold tracking-wide">Drop your photo here</p>
+      <p class="m-0 font-brand text-xl font-bold tracking-wide">Drop your photo here</p>
     </div>
 
-    <div class="mt-5 flex flex-wrap justify-center gap-3 max-sm:flex-col">
+    <div class="mt-3 flex flex-wrap justify-center gap-2 max-sm:flex-col">
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
+        class="inline-flex min-h-10 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-4 py-2 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
         type="button"
         @click.stop="$emit('open-file')"
       >
         Upload from device
       </button>
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+        class="inline-flex min-h-10 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-4 py-2 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
         type="button"
         @click.stop="$emit('open-camera')"
       >

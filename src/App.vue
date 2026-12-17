@@ -445,32 +445,32 @@ onBeforeUnmount(() => {
   <SnowScene />
 
   <button
-    class="absolute top-4 right-4 z-20 inline-flex items-center rounded-full border border-snow/20 bg-pine-deep/55 px-4 py-2.5 text-base font-medium text-snow-dim backdrop-blur-md transition hover:bg-pine/85 hover:text-snow"
+    class="absolute top-3 right-3 z-20 inline-flex items-center rounded-full border border-snow/20 bg-pine-deep/55 px-3 py-1.5 text-base font-medium text-snow-dim backdrop-blur-md transition hover:bg-pine/85 hover:text-snow"
     type="button"
     @click="showSettings = !showSettings"
   >
     Settings
   </button>
 
-  <main class="relative z-10 mx-auto w-full max-w-[720px] px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-    <header class="animate-rise pb-6 pt-[clamp(1.5rem,6vh,3.5rem)] text-center">
+  <main class="relative z-10 mx-auto w-full max-w-[720px] px-4 pb-6 pt-3 sm:px-6 sm:pt-4">
+    <header class="animate-rise pb-2 pt-1 text-center">
       <h1 class="m-0">
         <img
           v-if="logoUrl"
           class="app-logo"
           :src="logoUrl"
           alt="Grand Theft Auto VI"
-          width="640"
-          height="360"
+          width="360"
+          height="140"
         />
-        <span v-else class="brand-gradient font-brand text-[clamp(2.75rem,10vw,4.75rem)] font-extrabold">
+        <span v-else class="brand-gradient font-brand text-[clamp(2rem,8vw,3rem)] font-extrabold">
           GTA VI
         </span>
       </h1>
-      <p v-if="appTitle" class="app-title app-headline mx-auto mt-5 text-snow">
+      <p v-if="appTitle" class="app-title app-headline mx-auto text-snow">
         {{ appTitle }}
       </p>
-      <p v-if="appInstructions" class="app-instructions mx-auto mt-3 text-snow-dim">
+      <p v-if="appInstructions" class="app-instructions mx-auto text-snow-dim">
         {{ appInstructions }}
       </p>
     </header>
@@ -499,43 +499,43 @@ onBeforeUnmount(() => {
       @error="onCameraError"
     />
 
-    <section v-else-if="previewStep" class="animate-rise-delay mt-7 text-center">
+    <section v-else-if="previewStep" class="animate-rise-delay mt-3 text-center">
       <div
-        class="inline-block max-w-full rounded-[calc(1.25rem+4px)] bg-gradient-to-br from-gold-soft/35 to-holly/25 p-2"
+        class="inline-block max-w-full rounded-[calc(1rem+3px)] bg-gradient-to-br from-gold-soft/35 to-holly/25 p-1.5"
       >
         <img
           :src="imageDataUrl"
           :alt="imageName || 'Photo preview'"
-          class="mx-auto block max-h-[420px] max-w-[min(100%,420px)] rounded-[1.25rem] object-cover"
+          class="mx-auto block max-h-[min(28vh,240px)] max-w-[min(100%,280px)] rounded-[1rem] object-cover"
         />
       </div>
-      <p class="mt-3 text-base text-snow-dim">
+      <p class="mt-1.5 text-base text-snow-dim">
         {{ imageName || "Photo ready" }} · ready for Leonida
       </p>
-      <div class="mt-5 flex flex-wrap justify-center gap-3 max-sm:flex-col">
+      <div class="mt-3 flex flex-wrap justify-center gap-2 max-sm:flex-col">
         <button
-          class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
+          class="inline-flex min-h-10 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-4 py-2 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
           type="button"
           @click="startImage"
         >
           Generate image
         </button>
         <button
-          class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-gold-soft to-gold px-5 py-2.5 font-brand text-base font-bold text-ink shadow-[0_10px_28px_rgba(212,160,23,0.28)] transition hover:-translate-y-0.5 max-sm:w-full"
+          class="inline-flex min-h-10 items-center justify-center rounded-full bg-gradient-to-br from-gold-soft to-gold px-4 py-2 font-brand text-base font-bold text-ink shadow-[0_10px_28px_rgba(212,160,23,0.28)] transition hover:-translate-y-0.5 max-sm:w-full"
           type="button"
           @click="startVideo"
         >
           Generate video
         </button>
         <button
-          class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+          class="inline-flex min-h-10 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-4 py-2 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
           type="button"
           @click="openFilePicker"
         >
           Change photo
         </button>
         <button
-          class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+          class="inline-flex min-h-10 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-4 py-2 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
           type="button"
           @click="openCamera"
         >
@@ -562,13 +562,13 @@ onBeforeUnmount(() => {
 
     <p
       v-if="error"
-      class="mt-5 animate-rise rounded-[0.85rem] border border-holly-bright/45 bg-holly/18 px-4 py-3 text-base leading-snug text-[#ffd6dc]"
+      class="mt-3 animate-rise rounded-[0.85rem] border border-holly-bright/45 bg-holly/18 px-3 py-2 text-base leading-snug text-[#ffd6dc]"
       role="alert"
     >
       {{ error }}
     </p>
 
-    <p class="mt-10 text-center text-base font-medium text-gold-soft/90">
+    <p class="mt-4 text-center text-base font-medium text-gold-soft/90">
       {{ generationsLabel }}
     </p>
   </main>
