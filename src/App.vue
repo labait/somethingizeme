@@ -50,10 +50,12 @@ const imageName = ref("");
 const videoUrl = ref("");
 const requestId = ref("");
 const error = ref("");
-const statusText = ref("Preparazione della scena");
+const statusText = ref("Preparing your scene");
 const generationsRemaining = ref(MAX_GENERATIONS_PER_DAY);
 const debugMode = ref(false);
 const logoUrl = ref("");
+const appTitle = ref("");
+const appInstructions = ref("");
 
 const fileInput = ref(null);
 
@@ -62,10 +64,10 @@ let abortPoll = false;
 
 const previewStep = computed(() => step.value === "preview");
 const generationsLabel = computed(() => {
-  if (debugMode.value) return "Modalità debug attiva · generazioni illimitate";
+  if (debugMode.value) return "Debug mode · unlimited generations";
   const left = generationsRemaining.value;
-  if (left <= 0) return `Limite giornaliero raggiunto (0/${MAX_GENERATIONS_PER_DAY})`;
-  return `Generazioni rimaste oggi: ${left}/${MAX_GENERATIONS_PER_DAY}`;
+  if (left <= 0) return `Daily limit reached (0/${MAX_GENERATIONS_PER_DAY})`;
+  return `Generations left today: ${left}/${MAX_GENERATIONS_PER_DAY}`;
 });
 
 function refreshGenerations() {
@@ -108,22 +110,22 @@ async function acceptFile(file) {
   error.value = "";
   if (!file) return;
   if (!file.type.startsWith("image/")) {
-    error.value = "Seleziona un file immagine (JPG, PNG, WEBP…).";
+    error.value = "Please select an image file (JPG, PNG, WEBP…).";
     return;
   }
   if (file.size > 15 * 1024 * 1024) {
-    error.value = "Immagine troppo grande (max 15 MB).";
+    error.value = "Image is too large (max 15 MB).";
     return;
   }
 
   try {
     const raw = await fileToDataUrl(file);
     imageDataUrl.value = await compressImage(raw);
-    imageName.value = file.name || "foto.jpg";
+    imageName.value = file.name || "photo.jpg";
     videoUrl.value = "";
     step.value = "preview";
   } catch (err) {
-    error.value = err.message || "Errore nel caricamento dell'immagine.";
+    error.value = err.message || "Could not load the image.";
   }
 }
 
@@ -161,11 +163,11 @@ async function onCameraCapture(dataUrl) {
   error.value = "";
   try {
     imageDataUrl.value = await compressImage(dataUrl);
-    imageName.value = `scatto-${Date.now()}.jpg`;
+    imageName.value = `shot-${Date.now()}.jpg`;
     videoUrl.value = "";
     step.value = "preview";
   } catch (err) {
-    error.value = err.message || "Errore nel salvataggio dello scatto.";
+    error.value = err.message || "Could not save the capture.";
     step.value = "camera";
   }
 }
@@ -186,12 +188,12 @@ async function pollUntilDone(id) {
   return new Promise((resolve, reject) => {
     const tick = async () => {
       if (abortPoll) {
-        reject(new Error("Generazione annullata."));
+        reject(new Error("Generation cancelled."));
         return;
       }
 
       if (Date.now() - startedAt > timeout) {
-        reject(new Error("Timeout: la generazione sta impiegando troppo. Riprova."));
+        reject(new Error("Timeout: generation is taking too long. Please try again."));
         return;
       }
 
@@ -202,7 +204,7 @@ async function pollUntilDone(id) {
         if (status === "done" || status === "completed" || status === "succeeded") {
           const url = data.video?.url || data.url;
           if (!url) {
-            reject(new Error("Generazione completata ma senza URL video."));
+            reject(new Error("Generation finished but no video URL was returned."));
             return;
           }
           videoUrl.value = url;
@@ -212,12 +214,12 @@ async function pollUntilDone(id) {
         }
 
         if (status === "failed" || status === "error" || status === "cancelled") {
-          reject(new Error(data.error || data.message || "La generazione video è fallita."));
+          reject(new Error(data.error || data.message || "Video generation failed."));
           return;
         }
 
         const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
-        statusText.value = `Generazione in corso · ${elapsedSec}s · stato: ${status || "pending"}`;
+        statusText.value = `Generating · ${elapsedSec}s · status: ${status || "pending"}`;
         pollTimer = setTimeout(tick, interval);
       } catch (err) {
         reject(err);
@@ -231,13 +233,13 @@ async function pollUntilDone(id) {
 async function startGeneration() {
   error.value = "";
   if (!imageDataUrl.value) {
-    error.value = "Carica prima un'immagine.";
+    error.value = "Upload an image first.";
     return;
   }
 
   refreshGenerations();
   if (!debugMode.value && generationsRemaining.value <= 0) {
-    error.value = `Hai raggiunto il limite di ${MAX_GENERATIONS_PER_DAY} video al giorno. Torna domani!`;
+    error.value = `You reached the daily limit of ${MAX_GENERATIONS_PER_DAY} videos. Come back tomorrow!`;
     return;
   }
 
@@ -246,7 +248,7 @@ async function startGeneration() {
   step.value = "loading";
   videoUrl.value = "";
   requestId.value = "";
-  statusText.value = "Invio dell'immagine a Grok";
+  statusText.value = "Sending your image to Grok";
 
   try {
     const startData = await startVideoGeneration({
@@ -267,11 +269,11 @@ async function startGeneration() {
 
     const id = startData.request_id || startData.id || startData.job_id;
     if (!id) {
-      throw new Error("La risposta API non contiene né un video né un request_id.");
+      throw new Error("API response has neither a video nor a request_id.");
     }
 
     requestId.value = id;
-    statusText.value = "Animazione della scena in Leonida";
+    statusText.value = "Animating your Leonida scene";
     await pollUntilDone(id);
   } catch (err) {
     refreshGenerations();
@@ -329,7 +331,7 @@ async function downloadVideo() {
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
   } catch (err) {
-    error.value = err?.message || "Impossibile scaricare il video.";
+    error.value = err?.message || "Could not download the video.";
   }
 }
 
@@ -337,7 +339,7 @@ async function shareVideo() {
   if (!videoUrl.value) return;
   const shareData = {
     title: "Somethingize Me · GTA VI",
-    text: "Guarda il mio video in stile GTA VI!",
+    text: "Check out my GTA VI style video!",
     url: videoUrl.value,
   };
 
@@ -361,7 +363,7 @@ async function shareVideo() {
 
   try {
     await navigator.clipboard.writeText(videoUrl.value);
-    alert("Link del video copiato negli appunti.");
+    alert("Video link copied to clipboard.");
   } catch {
     window.open(videoUrl.value, "_blank", "noopener,noreferrer");
   }
@@ -372,6 +374,8 @@ async function bootstrapStyleConfig() {
     const config = await fetchAppConfig();
     applyStyleSheet(config.styleSheetUrl);
     logoUrl.value = config.logoUrl || "";
+    appTitle.value = config.title || "";
+    appInstructions.value = config.instructions || "";
     if (config.prompt) {
       settings.value = { ...settings.value, prompt: config.prompt };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.value));
@@ -380,7 +384,7 @@ async function bootstrapStyleConfig() {
       document.title = `Somethingize Me · ${String(config.style).toUpperCase()}`;
     }
   } catch (err) {
-    error.value = err?.message || "Impossibile caricare la configurazione dello stile.";
+    error.value = err?.message || "Could not load the style configuration.";
   }
 }
 
@@ -399,37 +403,33 @@ onBeforeUnmount(() => {
   <SnowScene />
 
   <button
-    class="absolute top-4 right-4 z-20 inline-flex items-center rounded-full border border-snow/20 bg-pine-deep/55 px-3.5 py-2 text-sm font-medium text-snow-dim backdrop-blur-md transition hover:bg-pine/85 hover:text-snow"
+    class="absolute top-4 right-4 z-20 inline-flex items-center rounded-full border border-snow/20 bg-pine-deep/55 px-4 py-2.5 text-base font-medium text-snow-dim backdrop-blur-md transition hover:bg-pine/85 hover:text-snow"
     type="button"
     @click="showSettings = !showSettings"
   >
-    Impostazioni
+    Settings
   </button>
 
   <main class="relative z-10 mx-auto w-full max-w-[720px] px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-    <header class="animate-rise pb-6 pt-[clamp(2rem,8vh,4.5rem)] text-center">
-      <p class="app-tagline mb-4 font-display text-sm font-semibold">Leonida · Una foto · Il tuo ruolo</p>
+    <header class="animate-rise pb-6 pt-[clamp(1.5rem,6vh,3.5rem)] text-center">
       <h1 class="m-0">
         <img
           v-if="logoUrl"
           class="app-logo"
           :src="logoUrl"
           alt="Grand Theft Auto VI"
-          width="420"
-          height="236"
+          width="640"
+          height="360"
         />
         <span v-else class="brand-gradient font-brand text-[clamp(2.75rem,10vw,4.75rem)] font-extrabold">
           GTA VI
         </span>
       </h1>
-      <p class="app-headline mx-auto mt-5 max-w-[28ch] text-[clamp(1.15rem,3.2vw,1.45rem)] leading-snug text-snow">
-        Entra nel gioco. <span class="text-gold-soft">Una foto basta.</span>
+      <p v-if="appTitle" class="app-title app-headline mx-auto mt-5 text-snow">
+        {{ appTitle }}
       </p>
-      <p class="mx-auto mt-3 max-w-[36ch] text-[1.05rem] leading-relaxed text-snow-dim">
-        Carica un ritratto e Grok ti colloca nelle scene di riferimento di GTA VI.
-      </p>
-      <p class="mx-auto mt-3 text-sm font-medium text-gold-soft/90">
-        {{ generationsLabel }}
+      <p v-if="appInstructions" class="app-instructions mx-auto mt-3 text-snow-dim">
+        {{ appInstructions }}
       </p>
     </header>
 
@@ -463,34 +463,34 @@ onBeforeUnmount(() => {
       >
         <img
           :src="imageDataUrl"
-          :alt="imageName || 'Anteprima foto'"
+          :alt="imageName || 'Photo preview'"
           class="mx-auto block max-h-[420px] max-w-[min(100%,420px)] rounded-[1.25rem] object-cover"
         />
       </div>
-      <p class="mt-3 text-sm text-snow-dim">
-        {{ imageName || "Foto pronta" }} · pronta per Leonida
+      <p class="mt-3 text-base text-snow-dim">
+        {{ imageName || "Photo ready" }} · ready for Leonida
       </p>
       <div class="mt-5 flex flex-wrap justify-center gap-3 max-sm:flex-col">
         <button
-          class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
+          class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
           type="button"
           @click="startGeneration"
         >
-          Entra in GTA VI
+          Enter GTA VI
         </button>
         <button
-          class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+          class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
           type="button"
           @click="openFilePicker"
         >
-          Cambia foto
+          Change photo
         </button>
         <button
-          class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+          class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
           type="button"
           @click="openCamera"
         >
-          Scatta di nuovo
+          Retake
         </button>
       </div>
     </section>
@@ -513,14 +513,14 @@ onBeforeUnmount(() => {
 
     <p
       v-if="error"
-      class="mt-5 animate-rise rounded-[0.85rem] border border-holly-bright/45 bg-holly/18 px-4 py-3 text-[0.95rem] leading-snug text-[#ffd6dc]"
+      class="mt-5 animate-rise rounded-[0.85rem] border border-holly-bright/45 bg-holly/18 px-4 py-3 text-base leading-snug text-[#ffd6dc]"
       role="alert"
     >
       {{ error }}
     </p>
 
-    <p class="mt-10 text-center text-xs text-snow-dim/55">
-      Vue · Vite · Tailwind · Netlify Functions
+    <p class="mt-10 text-center text-base font-medium text-gold-soft/90">
+      {{ generationsLabel }}
     </p>
   </main>
 

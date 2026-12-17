@@ -1,9 +1,9 @@
 async function parseError(response) {
   try {
     const data = await response.json();
-    return data.error || data.message || `Errore API (${response.status})`;
+    return data.error || data.message || `API error (${response.status})`;
   } catch {
-    return `Errore API (${response.status})`;
+    return `API error (${response.status})`;
   }
 }
 

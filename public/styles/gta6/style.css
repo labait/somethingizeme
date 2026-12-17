@@ -151,12 +151,24 @@ body {
 /* Brand title = official logo */
 .app-logo {
   display: block;
-  width: min(100%, 420px);
-  max-height: 180px;
+  width: min(100%, 640px);
+  max-height: 280px;
   margin-inline: auto;
   object-fit: contain;
   filter: drop-shadow(0 0 18px rgba(255, 45, 149, 0.45)) drop-shadow(0 0 28px rgba(45, 226, 230, 0.25));
   animation: gta-neon-flicker 7s step-end infinite;
+}
+
+.app-title {
+  white-space: nowrap;
+  font-size: clamp(1.25rem, 3.6vw, 1.75rem);
+  line-height: 1.25;
+}
+
+.app-instructions {
+  font-size: clamp(1.1rem, 2.8vw, 1.35rem);
+  line-height: 1.45;
+  max-width: 42ch;
 }
 
 .app-tagline {

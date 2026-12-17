@@ -28,26 +28,23 @@ defineEmits(["open-file", "open-camera", "drag-over", "drag-leave", "drop"]);
       @drop="$emit('drop', $event)"
     >
       <div class="gift-icon animate-bob" aria-hidden="true" />
-      <p class="m-0 font-brand text-xl font-bold tracking-wide">Trascina qui la tua foto</p>
-      <p class="m-0 text-center text-[0.95rem] text-snow-dim">
-        disco · fotocamera · entra a Leonida
-      </p>
+      <p class="m-0 font-brand text-2xl font-bold tracking-wide">Drop your photo here</p>
     </div>
 
     <div class="mt-5 flex flex-wrap justify-center gap-3 max-sm:flex-col">
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
+        class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
         type="button"
         @click.stop="$emit('open-file')"
       >
-        Carica dal disco
+        Upload from device
       </button>
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
         type="button"
         @click.stop="$emit('open-camera')"
       >
-        Apri fotocamera
+        Open camera
       </button>
     </div>
   </section>

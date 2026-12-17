@@ -11,7 +11,7 @@ defineEmits(["download", "share", "regenerate", "new-photo"]);
 
 <template>
   <section class="animate-rise mt-7">
-    <h2 class="mb-4 text-center font-display text-2xl uppercase tracking-wide">Il tuo clip GTA VI</h2>
+    <h2 class="mb-4 text-center font-display text-2xl uppercase tracking-wide">Your GTA VI clip</h2>
     <div class="w-full">
       <div
         class="w-full rounded-[calc(1.25rem+4px)] bg-gradient-to-br from-gold-soft/35 to-holly/25 p-2"
@@ -28,32 +28,32 @@ defineEmits(["download", "share", "regenerate", "new-photo"]);
     </div>
     <div class="mt-5 flex flex-wrap justify-center gap-3 max-sm:flex-col">
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-gold-soft to-gold px-5 py-2.5 font-brand text-[0.95rem] font-bold text-ink shadow-[0_10px_28px_rgba(212,160,23,0.28)] transition hover:-translate-y-0.5 max-sm:w-full"
+        class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-gold-soft to-gold px-5 py-2.5 font-brand text-base font-bold text-ink shadow-[0_10px_28px_rgba(212,160,23,0.28)] transition hover:-translate-y-0.5 max-sm:w-full"
         type="button"
         @click="$emit('download')"
       >
-        Scarica
+        Download
       </button>
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
+        class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-br from-holly-bright to-holly px-5 py-2.5 font-brand text-base font-bold text-snow shadow-[0_10px_28px_rgba(196,30,58,0.35)] transition hover:-translate-y-0.5 max-sm:w-full"
         type="button"
         @click="$emit('share')"
       >
-        Condividi
+        Share
       </button>
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
         type="button"
         @click="$emit('regenerate')"
       >
-        Rigenera
+        Regenerate
       </button>
       <button
-        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
+        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16 max-sm:w-full"
         type="button"
         @click="$emit('new-photo')"
       >
-        Nuova foto
+        New photo
       </button>
     </div>
   </section>

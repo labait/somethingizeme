@@ -41,7 +41,7 @@ function findDevice(deviceId) {
 }
 
 function deviceLabel(device, index) {
-  return device.label || `Fotocamera ${index + 1}`;
+  return device.label || `Camera ${index + 1}`;
 }
 
 function resolveInitialCamId() {
@@ -77,8 +77,7 @@ async function getVideoDevices() {
     permission.getTracks().forEach((track) => track.stop());
   } catch (error) {
     console.error("Error getting video devices:", error);
-    cameraError.value =
-      "Impossibile accedere alla fotocamera. Controlla i permessi del browser.";
+    cameraError.value = "Could not access the camera. Check browser permissions.";
     emit("error", cameraError.value);
   }
 }
@@ -102,7 +101,7 @@ async function startCamera() {
     }
   } catch (error) {
     console.error("Error accessing camera:", error);
-    cameraError.value = "Errore nell'avvio della fotocamera selezionata.";
+    cameraError.value = "Could not start the selected camera.";
     emit("error", cameraError.value);
   } finally {
     isStarting.value = false;
@@ -188,7 +187,7 @@ function shotPrepare() {
 
 onMounted(async () => {
   if (!navigator.mediaDevices?.getUserMedia) {
-    cameraError.value = "Questo browser non supporta l'accesso alla fotocamera.";
+    cameraError.value = "This browser does not support camera access.";
     emit("error", cameraError.value);
     return;
   }
@@ -198,7 +197,7 @@ onMounted(async () => {
   if (initial) {
     await selectCamera(initial.deviceId);
   } else if (!cameraError.value) {
-    cameraError.value = "Nessuna fotocamera trovata.";
+    cameraError.value = "No camera found.";
   }
 });
 
@@ -222,7 +221,7 @@ onUnmounted(() => {
 
     <div class="relative z-10 flex w-full max-w-lg flex-col items-center gap-5">
       <div v-if="videoDevices.length > 1" class="cam-select-field w-full max-w-[483px]">
-        <label for="cam-device" class="cam-select-label">Fotocamera</label>
+        <label for="cam-device" class="cam-select-label">Camera</label>
         <div class="cam-select-wrap">
           <select
             id="cam-device"
@@ -264,26 +263,26 @@ onUnmounted(() => {
             :disabled="!selectedDevice || isStarting || Boolean(cameraError)"
             @click="shotPrepare"
           >
-            Scatta
+            Capture
           </button>
           <button v-else type="button" class="cam-cancel-btn" @click="cancelCapture">
-            Annulla
+            Cancel
           </button>
         </div>
       </div>
 
-      <p v-if="cameraError" class="text-center text-sm text-[#ffd6dc]" role="alert">
+      <p v-if="cameraError" class="text-center text-base text-[#ffd6dc]" role="alert">
         {{ cameraError }}
       </p>
 
       <button
         type="button"
-        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-[0.95rem] font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16"
+        class="inline-flex min-h-12 items-center justify-center rounded-full border border-snow/20 bg-snow/10 px-5 py-2.5 font-brand text-base font-bold text-snow transition hover:-translate-y-0.5 hover:bg-snow/16"
         :class="{ 'pointer-events-none opacity-50': isCaptureActive }"
         :disabled="isCaptureActive"
         @click="cancelAll"
       >
-        Torna indietro
+        Go back
       </button>
     </div>
   </section>

@@ -1,5 +1,7 @@
 {
   "style": "gta6",
+  "title": "Enter the game. One photo is enough.",
+  "instructions": "Upload a portrait and Grok places you into the GTA VI reference scenes.",
   "prompt": "Please take the uploaded image and place the character in the context of GTA 6, ensuring that the individual's features and characteristics are preserved. If the image contains a group of people, attempt to map each person accordingly, possibly using one of the reference images for guidance. Otherwise, select a single reference image, reducing the number of individuals so that the uploaded image remains the focal point. Here are the reference images: {references}",
   "references": [
     "1.jpg",

@@ -2,7 +2,7 @@ export function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Impossibile leggere il file."));
+    reader.onerror = () => reject(new Error("Could not read the file."));
     reader.readAsDataURL(file);
   });
 }
@@ -21,7 +21,7 @@ export function compressImage(dataUrl, maxSide = 1280, quality = 0.86) {
       ctx.drawImage(img, 0, 0, width, height);
       resolve(canvas.toDataURL("image/jpeg", quality));
     };
-    img.onerror = () => reject(new Error("Immagine non valida."));
+    img.onerror = () => reject(new Error("Invalid image."));
     img.src = dataUrl;
   });
 }
