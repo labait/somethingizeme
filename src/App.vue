@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   fetchAppConfig,
+  getImageStatus,
   getVideoStatus,
   startImageGeneration,
   startVideoGeneration,
@@ -63,6 +64,7 @@ const lastMode = ref("video");
 const referenceUrls = ref([]);
 const requestId = ref("");
 const error = ref("");
+const errorDetail = ref("");
 const statusText = ref("Preparing your scene");
 const generationsRemaining = ref(MAX_GENERATIONS_PER_DAY);
 const debugMode = ref(false);
@@ -74,6 +76,40 @@ const fileInput = ref(null);
 
 let pollTimer = null;
 let abortPoll = false;
+
+function reportError(err, context = "App error") {
+  const message = err?.message || String(err);
+  const parts = [message];
+  if (err?.status) parts.push(`HTTP ${err.status}`);
+  if (err?.url) parts.push(String(err.url));
+  if (err?.body !== undefined) {
+    try {
+      const bodyText =
+        typeof err.body === "string" ? err.body : JSON.stringify(err.body, null, 2);
+      if (bodyText && bodyText !== "{}" && bodyText !== '""') {
+        parts.push(bodyText.length > 800 ? `${bodyText.slice(0, 800)}…` : bodyText);
+      }
+    } catch {
+      // ignore stringify failures
+    }
+  }
+
+  error.value = message;
+  errorDetail.value = parts.slice(1).join("\n");
+
+  console.error(`[${context}]`, err);
+  if (err?.stack) console.error(err.stack);
+  if (err?.cause) console.error("Caused by:", err.cause);
+  if (err?.body) console.error("Response body:", err.body);
+  if (err?.status || err?.url) {
+    console.error("Request meta:", { status: err.status, url: err.url });
+  }
+}
+
+function clearError() {
+  error.value = "";
+  errorDetail.value = "";
+}
 
 const previewStep = computed(() => step.value === "preview");
 const generationsLabel = computed(() => {
@@ -120,14 +156,14 @@ function clearPoll() {
 }
 
 async function acceptFile(file) {
-  error.value = "";
+  clearError();
   if (!file) return;
   if (!file.type.startsWith("image/")) {
-    error.value = "Please select an image file (JPG, PNG, WEBP…).";
+    reportError(new Error("Please select an image file (JPG, PNG, WEBP…)."), "acceptFile");
     return;
   }
   if (file.size > 15 * 1024 * 1024) {
-    error.value = "Image is too large (max 15 MB).";
+    reportError(new Error("Image is too large (max 15 MB)."), "acceptFile");
     return;
   }
 
@@ -138,7 +174,7 @@ async function acceptFile(file) {
     resultUrl.value = "";
     step.value = "preview";
   } catch (err) {
-    error.value = err.message || "Could not load the image.";
+    reportError(err, "acceptFile");
   }
 }
 
@@ -168,19 +204,19 @@ function openFilePicker() {
 }
 
 function openCamera() {
-  error.value = "";
+  clearError();
   step.value = "camera";
 }
 
 async function onCameraCapture(dataUrl) {
-  error.value = "";
+  clearError();
   try {
     imageDataUrl.value = await compressImage(dataUrl);
     imageName.value = `shot-${Date.now()}.jpg`;
     resultUrl.value = "";
     step.value = "preview";
   } catch (err) {
-    error.value = err.message || "Could not save the capture.";
+    reportError(err, "onCameraCapture");
     step.value = "camera";
   }
 }
@@ -190,7 +226,7 @@ function onCameraCancel() {
 }
 
 function onCameraError(message) {
-  if (message) error.value = message;
+  if (message) reportError(new Error(message), "onCameraError");
 }
 
 async function pollUntilDone(id) {
@@ -245,8 +281,10 @@ async function pollUntilDone(id) {
 }
 
 function pickRandomReference() {
-  const refs = referenceUrls.value;
-  if (!Array.isArray(refs) || refs.length === 0) return "";
+  const refs = (referenceUrls.value || []).filter((url) =>
+    /\.(jpe?g|png|webp)(\?|$)/i.test(String(url || ""))
+  );
+  if (refs.length === 0) return "";
   return refs[Math.floor(Math.random() * refs.length)];
 }
 
@@ -260,14 +298,19 @@ function buildImagePrompt() {
 }
 
 function assertCanGenerate() {
-  error.value = "";
+  clearError();
   if (!imageDataUrl.value) {
-    error.value = "Upload an image first.";
+    reportError(new Error("Upload an image first."), "assertCanGenerate");
     return false;
   }
   refreshGenerations();
   if (!debugMode.value && generationsRemaining.value <= 0) {
-    error.value = `You reached the daily limit of ${MAX_GENERATIONS_PER_DAY} generations. Come back tomorrow!`;
+    reportError(
+      new Error(
+        `You reached the daily limit of ${MAX_GENERATIONS_PER_DAY} generations. Come back tomorrow!`
+      ),
+      "assertCanGenerate"
+    );
     return false;
   }
   return true;
@@ -313,9 +356,64 @@ async function startVideo() {
     await pollUntilDone(id);
   } catch (err) {
     refreshGenerations();
-    error.value = err?.message || String(err);
+    reportError(err, "startVideo");
     step.value = imageDataUrl.value ? "preview" : "welcome";
   }
+}
+
+async function pollImageUntilDone(id) {
+  const startedAt = Date.now();
+  const interval = Number(settings.value.pollIntervalMs) || 4000;
+  const timeout = Number(settings.value.pollTimeoutMs) || 300000;
+
+  return new Promise((resolve, reject) => {
+    const tick = async () => {
+      if (abortPoll) {
+        reject(new Error("Generation cancelled."));
+        return;
+      }
+
+      if (Date.now() - startedAt > timeout) {
+        reject(new Error("Timeout: image generation is taking too long. Please try again."));
+        return;
+      }
+
+      try {
+        const data = await getImageStatus(id);
+        const status = (data.status || "").toLowerCase();
+
+        if (status === "done" || status === "completed" || status === "succeeded") {
+          const url = data.image?.url || data.data?.[0]?.url || data.url;
+          if (!url) {
+            reject(new Error("Generation finished but no image URL was returned."));
+            return;
+          }
+          resultUrl.value = url;
+          resultType.value = "image";
+          step.value = "result";
+          resolve(url);
+          return;
+        }
+
+        if (status === "failed" || status === "error" || status === "cancelled") {
+          reject(
+            new Error(
+              data.error?.message || data.error || data.message || "Image generation failed."
+            )
+          );
+          return;
+        }
+
+        const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+        statusText.value = `Rendering still · ${elapsedSec}s · status: ${status || "pending"}`;
+        pollTimer = setTimeout(tick, interval);
+      } catch (err) {
+        reject(err);
+      }
+    };
+
+    tick();
+  });
 }
 
 async function startImage() {
@@ -341,17 +439,25 @@ async function startImage() {
 
     syncGenerationsFromResponse(startData);
 
-    const url = startData.image?.url || startData.data?.[0]?.url || startData.url;
-    if (!url) {
-      throw new Error("Image generation finished but no image URL was returned.");
+    const immediateUrl = startData.image?.url || startData.data?.[0]?.url || startData.url;
+    if (immediateUrl) {
+      resultUrl.value = immediateUrl;
+      resultType.value = "image";
+      step.value = "result";
+      return;
     }
 
-    resultUrl.value = url;
-    resultType.value = "image";
-    step.value = "result";
+    const id = startData.request_id || startData.id || startData.job_id;
+    if (!id) {
+      throw new Error("API response has neither an image nor a request_id.");
+    }
+
+    requestId.value = id;
+    statusText.value = "Rendering your Leonida still";
+    await pollImageUntilDone(id);
   } catch (err) {
     refreshGenerations();
-    error.value = err?.message || String(err);
+    reportError(err, "startImage");
     step.value = imageDataUrl.value ? "preview" : "welcome";
   }
 }
@@ -366,7 +472,7 @@ function regenerate() {
 
 function resetToUpload() {
   clearPoll();
-  error.value = "";
+  clearError();
   resultUrl.value = "";
   requestId.value = "";
   step.value = imageDataUrl.value ? "preview" : "welcome";
@@ -378,7 +484,7 @@ function newPhoto() {
   imageName.value = "";
   resultUrl.value = "";
   requestId.value = "";
-  error.value = "";
+  clearError();
   step.value = "welcome";
 }
 
@@ -426,7 +532,7 @@ async function bootstrapStyleConfig() {
       document.title = `Somethingize Me · ${String(config.style).toUpperCase()}`;
     }
   } catch (err) {
-    error.value = err?.message || "Could not load the style configuration.";
+    reportError(err, "bootstrapStyleConfig");
   }
 }
 
@@ -560,13 +666,17 @@ onBeforeUnmount(() => {
       @new-photo="newPhoto"
     />
 
-    <p
+    <div
       v-if="error"
       class="mt-3 animate-rise rounded-[0.85rem] border border-holly-bright/45 bg-holly/18 px-3 py-2 text-base leading-snug text-[#ffd6dc]"
       role="alert"
     >
-      {{ error }}
-    </p>
+      <p class="m-0 font-semibold">{{ error }}</p>
+      <pre
+        v-if="errorDetail"
+        class="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-black/25 p-2 text-[0.85rem] leading-snug text-[#ffd6dc]/90"
+      >{{ errorDetail }}</pre>
+    </div>
 
     <p class="mt-4 text-center text-base font-medium text-gold-soft/90">
       {{ generationsLabel }}

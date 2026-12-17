@@ -1,60 +1,92 @@
+export class ApiError extends Error {
+  constructor(message, { status, body, url, cause } = {}) {
+    super(message, cause ? { cause } : undefined);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+    this.url = url;
+  }
+}
+
 async function parseError(response) {
+  const fallback = `API error (${response.status} ${response.statusText || ""})`.trim();
+  let body = null;
   try {
-    const data = await response.json();
-    return data.error || data.message || `API error (${response.status})`;
+    body = await response.json();
   } catch {
-    return `API error (${response.status})`;
+    try {
+      const text = await response.text();
+      body = text ? { raw: text.slice(0, 2000) } : null;
+    } catch {
+      body = null;
+    }
+  }
+
+  const message =
+    body?.error?.message ||
+    (typeof body?.error === "string" ? body.error : null) ||
+    body?.message ||
+    fallback;
+
+  return new ApiError(message, {
+    status: response.status,
+    body,
+    url: response.url,
+  });
+}
+
+async function requestJson(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch (err) {
+    throw new ApiError(err?.message || "Network request failed", {
+      url,
+      cause: err,
+    });
+  }
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  try {
+    return await response.json();
+  } catch (err) {
+    throw new ApiError("Invalid JSON in API response", {
+      status: response.status,
+      url: response.url,
+      cause: err,
+    });
   }
 }
 
 export async function fetchAppConfig() {
-  const response = await fetch("/config", {
-    credentials: "same-origin",
-  });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return response.json();
+  return requestJson("/config", { credentials: "same-origin" });
 }
 
 export async function startVideoGeneration(payload) {
-  const response = await fetch("/api/generate-video", {
+  return requestJson("/api/generate-video", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify(payload),
   });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return response.json();
 }
 
 export async function startImageGeneration(payload) {
-  const response = await fetch("/api/generate-image", {
+  return requestJson("/api/generate-image", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify(payload),
   });
-
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return response.json();
 }
 
 export async function getVideoStatus(requestId) {
-  const response = await fetch(`/api/video-status?id=${encodeURIComponent(requestId)}`);
+  return requestJson(`/api/video-status?id=${encodeURIComponent(requestId)}`);
+}
 
-  if (!response.ok) {
-    throw new Error(await parseError(response));
-  }
-
-  return response.json();
+export async function getImageStatus(requestId) {
+  return requestJson(`/api/image-status?id=${encodeURIComponent(requestId)}`);
 }

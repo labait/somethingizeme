@@ -76,16 +76,19 @@ export async function startGeneration(apiKey, payload) {
 }
 
 /**
- * Image edit: uploaded photo + optional public reference URL (style/scene).
+ * Image edit (deferred): returns request_id quickly so Netlify does not 504
+ * while xAI renders. Poll with pollImageStatus.
  */
 export async function startImageEdit(apiKey, payload) {
   const checked = requireImageDataUrl(payload);
   if (checked.error) return checked.error;
   const { imageDataUrl } = checked;
 
-  const prompt = payload.prompt || DEFAULT_PROMPT;
+  let prompt = payload.prompt || DEFAULT_PROMPT;
   const referenceUrl =
-    typeof payload.referenceUrl === "string" && payload.referenceUrl.startsWith("https://")
+    typeof payload.referenceUrl === "string" &&
+    payload.referenceUrl.startsWith("https://") &&
+    /\.(jpe?g|png|webp)(\?|$)/i.test(payload.referenceUrl)
       ? payload.referenceUrl
       : "";
 
@@ -94,10 +97,12 @@ export async function startImageEdit(apiKey, payload) {
     prompt,
     n: 1,
     response_format: "url",
+    deferred: true,
   };
 
   if (referenceUrl) {
     body.images = [{ url: imageDataUrl }, { url: referenceUrl }];
+    body.prompt = `${prompt}\n\n<input>IMAGE_0 is the uploaded photo of the people to transform. IMAGE_1 is the single GTA style/scene reference to match for wardrobe, lighting, palette, and rendering.</input>`;
   } else {
     body.image = { url: imageDataUrl };
   }
@@ -131,6 +136,7 @@ export async function startImageEdit(apiKey, payload) {
     status: 200,
     body: {
       ...data,
+      request_id: data.request_id || data.id,
       image: imageUrl ? { url: imageUrl } : data.image,
     },
   };
@@ -138,7 +144,7 @@ export async function startImageEdit(apiKey, payload) {
 
 export async function pollStatus(apiKey, requestId) {
   if (!requestId) {
-    return { status: 400, body: { error: "Parametro id obbligatorio" } };
+    return { status: 400, body: { error: "Missing id parameter" } };
   }
 
   const upstream = await fetch(`${XAI_BASE}/v1/videos/${encodeURIComponent(requestId)}`, {
@@ -147,25 +153,56 @@ export async function pollStatus(apiKey, requestId) {
   });
 
   const text = await upstream.text();
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return {
-      status: 502,
-      body: { error: "Risposta non valida da x.ai", detail: text.slice(0, 300) },
-    };
-  }
+  const parsed = parseUpstreamJson(text);
+  if (!parsed.ok) return parsed.result;
+  const { data } = parsed;
 
-  if (!upstream.ok) {
+  // 202 = still pending for some deferred APIs; treat as OK with status pending
+  if (!upstream.ok && upstream.status !== 202) {
     return {
       status: upstream.status,
       body: {
-        error: data.error?.message || data.message || data.error || "Errore x.ai",
+        error: data.error?.message || data.message || data.error || "x.ai error",
         detail: data,
       },
     };
   }
 
   return { status: 200, body: data };
+}
+
+export async function pollImageStatus(apiKey, requestId) {
+  if (!requestId) {
+    return { status: 400, body: { error: "Missing id parameter" } };
+  }
+
+  const upstream = await fetch(`${XAI_BASE}/v1/images/${encodeURIComponent(requestId)}`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+
+  const text = await upstream.text();
+  const parsed = parseUpstreamJson(text);
+  if (!parsed.ok) return parsed.result;
+  const { data } = parsed;
+
+  if (!upstream.ok && upstream.status !== 202) {
+    return {
+      status: upstream.status,
+      body: {
+        error: data.error?.message || data.message || data.error || "x.ai error",
+        detail: data,
+      },
+    };
+  }
+
+  const imageUrl = data.data?.[0]?.url || data.url || data.image?.url;
+  return {
+    status: 200,
+    body: {
+      ...data,
+      status: data.status || (upstream.status === 202 ? "pending" : imageUrl ? "done" : "pending"),
+      image: imageUrl ? { url: imageUrl } : data.image,
+    },
+  };
 }

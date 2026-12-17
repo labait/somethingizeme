@@ -1,7 +1,12 @@
 import { defineConfig, loadEnv } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
-import { pollStatus, startGeneration, startImageEdit } from "./netlify/functions/_xai.js";
+import {
+  pollImageStatus,
+  pollStatus,
+  startGeneration,
+  startImageEdit,
+} from "./netlify/functions/_xai.js";
 import {
   consumeGeneration,
   MAX_GENERATIONS_PER_DAY,
@@ -120,29 +125,44 @@ function localApiPlugin() {
           return;
         }
 
+        async function handleStatus(req, res, poller) {
+          const apiKey = process.env.XAI_API_KEY;
+          if (!apiKey) {
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json");
+            res.end(
+              JSON.stringify({
+                error:
+                  "XAI_API_KEY missing. Create a .env file with XAI_API_KEY=... (see .env.example).",
+              })
+            );
+            return;
+          }
+
+          const result = await poller(apiKey, url.searchParams.get("id"));
+          res.statusCode = result.status;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(result.body));
+        }
+
         if (url.pathname === "/api/video-status" && req.method === "GET") {
           try {
-            const apiKey = process.env.XAI_API_KEY;
-            if (!apiKey) {
-              res.statusCode = 500;
-              res.setHeader("Content-Type", "application/json");
-              res.end(
-                JSON.stringify({
-                  error:
-                    "XAI_API_KEY mancante. Crea un file .env con XAI_API_KEY=... (vedi .env.example).",
-                })
-              );
-              return;
-            }
-
-            const result = await pollStatus(apiKey, url.searchParams.get("id"));
-            res.statusCode = result.status;
-            res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify(result.body));
+            await handleStatus(req, res, pollStatus);
           } catch (err) {
             res.statusCode = 500;
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ error: err.message || "Errore locale" }));
+            res.end(JSON.stringify({ error: err.message || "Local error" }));
+          }
+          return;
+        }
+
+        if (url.pathname === "/api/image-status" && req.method === "GET") {
+          try {
+            await handleStatus(req, res, pollImageStatus);
+          } catch (err) {
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ error: err.message || "Local error" }));
           }
           return;
         }
