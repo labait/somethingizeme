@@ -469,6 +469,9 @@ async function startImage() {
 
     requestId.value = id;
     statusText.value = "Rendering your Leonida still";
+    // Brief pause: xAI deferred jobs can 404 until registered.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    if (abortPoll) throw new Error("Generation cancelled.");
     await pollImageUntilDone(id);
   } catch (err) {
     refreshGenerations();

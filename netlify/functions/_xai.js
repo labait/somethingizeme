@@ -10,15 +10,19 @@ export function jsonResponse(status, body) {
   });
 }
 
-function parseUpstreamJson(text) {
+function parseUpstreamJson(text, httpStatus = 502) {
   try {
     return { ok: true, data: JSON.parse(text) };
   } catch {
+    const detail = String(text || "").slice(0, 500);
     return {
       ok: false,
       result: {
-        status: 502,
-        body: { error: "Invalid response from x.ai", detail: text.slice(0, 300) },
+        status: httpStatus >= 400 ? httpStatus : 502,
+        body: {
+          error: detail || "Invalid response from x.ai",
+          detail,
+        },
       },
     };
   }
@@ -182,7 +186,21 @@ export async function pollImageStatus(apiKey, requestId) {
   });
 
   const text = await upstream.text();
-  const parsed = parseUpstreamJson(text);
+
+  // xAI often returns plain-text 404 for a short window after deferred submit,
+  // before the job is registered. Treat that as pending so the client keeps polling.
+  if (upstream.status === 404) {
+    return {
+      status: 200,
+      body: {
+        request_id: requestId,
+        status: "pending",
+        note: "Deferred image job not visible yet on x.ai; still waiting.",
+      },
+    };
+  }
+
+  const parsed = parseUpstreamJson(text, upstream.status);
   if (!parsed.ok) return parsed.result;
   const { data } = parsed;
 
@@ -190,19 +208,26 @@ export async function pollImageStatus(apiKey, requestId) {
     return {
       status: upstream.status,
       body: {
-        error: data.error?.message || data.message || data.error || "x.ai error",
+        error:
+          data.error?.message ||
+          data.message ||
+          (typeof data.error === "string" ? data.error : null) ||
+          "x.ai error",
         detail: data,
       },
     };
   }
 
   const imageUrl = data.data?.[0]?.url || data.url || data.image?.url;
+  const failedMessage = data.error?.message || (typeof data.error === "string" ? data.error : null);
+
   return {
     status: 200,
     body: {
       ...data,
       status: data.status || (upstream.status === 202 ? "pending" : imageUrl ? "done" : "pending"),
       image: imageUrl ? { url: imageUrl } : data.image,
+      error: failedMessage || data.error,
     },
   };
 }
