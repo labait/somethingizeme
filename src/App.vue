@@ -300,39 +300,23 @@ function newPhoto() {
   step.value = "welcome";
 }
 
-async function downloadVideo() {
+function downloadVideo() {
   if (!videoUrl.value) return;
+  error.value = "";
 
+  // Open the CDN URL directly. Do not proxy MP4 bytes through Netlify Functions
+  // (sync response limit ~6MB; base64 makes it worse) and do not fetch()+blob
+  // (vidgen.x.ai has no CORS for browser reads).
   const filename = `gta6-yourself-${Date.now()}.mp4`;
-  const proxyUrl = `/api/download-video?url=${encodeURIComponent(videoUrl.value)}&filename=${encodeURIComponent(filename)}`;
-
-  try {
-    const res = await fetch(proxyUrl);
-    if (!res.ok) {
-      let message = `Download fallito (${res.status})`;
-      try {
-        const data = await res.json();
-        if (data.error) message = data.error;
-      } catch {
-        // ignore non-JSON error bodies
-      }
-      throw new Error(message);
-    }
-
-    const blob = await res.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = objectUrl;
-    a.download = filename;
-    a.rel = "noopener";
-    a.style.display = "none";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-  } catch (err) {
-    error.value = err?.message || "Could not download the video.";
-  }
+  const a = document.createElement("a");
+  a.href = videoUrl.value;
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }
 
 async function shareVideo() {

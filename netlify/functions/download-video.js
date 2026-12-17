@@ -4,6 +4,7 @@ function isAllowedVideoUrl(raw) {
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
     const host = parsed.hostname.toLowerCase();
     return ALLOWED_HOST_SUFFIXES.some(
       (suffix) => host === suffix.slice(1) || host.endsWith(suffix)
@@ -13,11 +14,19 @@ function isAllowedVideoUrl(raw) {
   }
 }
 
-function safeFilename(name) {
-  const base = (name || "elf-yourself.mp4").replace(/[^\w.\-]+/g, "_");
-  return base.toLowerCase().endsWith(".mp4") ? base : `${base}.mp4`;
+function json(statusCode, body) {
+  return {
+    statusCode,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    body: JSON.stringify(body),
+  };
 }
 
+/**
+ * Do not buffer/proxy MP4 bytes through the function (Netlify sync responses
+ * cap around 6MB, and base64 makes that worse). Validate the CDN URL, then
+ * redirect so the browser downloads directly from vidgen.x.ai / grok hosts.
+ */
 export async function handler(event) {
   if (event.httpMethod === "OPTIONS") {
     return {
@@ -32,63 +41,24 @@ export async function handler(event) {
   }
 
   if (event.httpMethod !== "GET") {
-    return {
-      statusCode: 405,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ error: "Method not allowed" }),
-    };
+    return json(405, { error: "Method not allowed" });
   }
 
   const videoUrl = event.queryStringParameters?.url;
-  const filename = safeFilename(
-    event.queryStringParameters?.filename || `elf-yourself-${Date.now()}.mp4`
-  );
-
   if (!videoUrl) {
-    return {
-      statusCode: 400,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ error: "Parametro url obbligatorio" }),
-    };
+    return json(400, { error: "Missing url parameter" });
   }
 
   if (!isAllowedVideoUrl(videoUrl)) {
-    return {
-      statusCode: 400,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ error: "URL video non consentito" }),
-    };
+    return json(400, { error: "Video URL not allowed" });
   }
 
-  try {
-    const upstream = await fetch(videoUrl);
-    if (!upstream.ok) {
-      return {
-        statusCode: 502,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ error: `Download upstream fallito (${upstream.status})` }),
-      };
-    }
-
-    const buffer = Buffer.from(await upstream.arrayBuffer());
-    const contentType = upstream.headers.get("content-type") || "video/mp4";
-
-    return {
-      statusCode: 200,
-      isBase64Encoded: true,
-      headers: {
-        "Content-Type": contentType,
-        "Content-Disposition": `attachment; filename="${filename}"`,
-        "Cache-Control": "no-store",
-        "Content-Length": String(buffer.length),
-      },
-      body: buffer.toString("base64"),
-    };
-  } catch (err) {
-    return {
-      statusCode: 502,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ error: err.message || "Errore nel download del video" }),
-    };
-  }
+  return {
+    statusCode: 302,
+    headers: {
+      Location: videoUrl,
+      "Cache-Control": "no-store",
+    },
+    body: "",
+  };
 }

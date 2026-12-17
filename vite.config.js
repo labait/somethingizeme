@@ -135,13 +135,11 @@ function localApiPlugin() {
         if (url.pathname === "/api/download-video" && req.method === "GET") {
           try {
             const videoUrl = url.searchParams.get("url");
-            const filename = (url.searchParams.get("filename") || `elf-yourself-${Date.now()}.mp4`)
-              .replace(/[^\w.\-]+/g, "_");
 
             if (!videoUrl) {
               res.statusCode = 400;
               res.setHeader("Content-Type", "application/json");
-              res.end(JSON.stringify({ error: "Parametro url obbligatorio" }));
+              res.end(JSON.stringify({ error: "Missing url parameter" }));
               return;
             }
 
@@ -151,13 +149,15 @@ function localApiPlugin() {
             } catch {
               res.statusCode = 400;
               res.setHeader("Content-Type", "application/json");
-              res.end(JSON.stringify({ error: "URL video non valido" }));
+              res.end(JSON.stringify({ error: "Invalid video URL" }));
               return;
             }
 
             const host = parsed.hostname.toLowerCase();
             const allowed =
               parsed.protocol === "https:" &&
+              !parsed.username &&
+              !parsed.password &&
               (host === "x.ai" ||
                 host.endsWith(".x.ai") ||
                 host === "grok.com" ||
@@ -166,30 +166,19 @@ function localApiPlugin() {
             if (!allowed) {
               res.statusCode = 400;
               res.setHeader("Content-Type", "application/json");
-              res.end(JSON.stringify({ error: "URL video non consentito" }));
+              res.end(JSON.stringify({ error: "Video URL not allowed" }));
               return;
             }
 
-            const upstream = await fetch(videoUrl);
-            if (!upstream.ok) {
-              res.statusCode = 502;
-              res.setHeader("Content-Type", "application/json");
-              res.end(
-                JSON.stringify({ error: `Download upstream fallito (${upstream.status})` })
-              );
-              return;
-            }
-
-            const buffer = Buffer.from(await upstream.arrayBuffer());
-            res.statusCode = 200;
-            res.setHeader("Content-Type", upstream.headers.get("content-type") || "video/mp4");
-            res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+            // Redirect instead of buffering (keeps parity with Netlify function limits).
+            res.statusCode = 302;
+            res.setHeader("Location", videoUrl);
             res.setHeader("Cache-Control", "no-store");
-            res.end(buffer);
+            res.end();
           } catch (err) {
             res.statusCode = 500;
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ error: err.message || "Errore nel download" }));
+            res.end(JSON.stringify({ error: err.message || "Download error" }));
           }
           return;
         }
