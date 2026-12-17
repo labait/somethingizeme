@@ -1,8 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
+import { join } from "node:path";
 
 export function getStyleName() {
   const value = (process.env.STYLE || "gta6").trim();
@@ -12,35 +9,15 @@ export function getStyleName() {
 function resolveConfigPath(style) {
   const candidates = [
     join(process.cwd(), "public", "styles", style, "config.json"),
-    join(MODULE_DIR, "..", "..", "public", "styles", style, "config.json"),
-    join(MODULE_DIR, "public", "styles", style, "config.json"),
+    join(process.cwd(), "styles", style, "config.json"),
+    join(process.cwd(), "netlify", "functions", "public", "styles", style, "config.json"),
   ];
-  return candidates.find((path) => existsSync(path)) || candidates[0];
+  return candidates.find((path) => existsSync(path)) || null;
 }
 
-/**
- * Load public/styles/[style]/config.json and expand {references}
- * in the prompt to absolute image URLs.
- */
-export function loadStyleConfig({ origin, style = getStyleName() }) {
-  const safeStyle = style.replace(/[^a-zA-Z0-9_-]/g, "");
-  if (!safeStyle) {
-    throw new Error("STYLE non valido");
-  }
-
-  const configPath = resolveConfigPath(safeStyle);
-  let raw;
-  try {
-    raw = JSON.parse(readFileSync(configPath, "utf8"));
-  } catch (err) {
-    const error = new Error(`Config stile non trovato: ${safeStyle}`);
-    error.cause = err;
-    error.code = "STYLE_CONFIG_NOT_FOUND";
-    throw error;
-  }
-
+function expandConfig(raw, { origin, style }) {
   const baseOrigin = String(origin || "").replace(/\/$/, "");
-  const assetBase = `${baseOrigin}/styles/${safeStyle}`;
+  const assetBase = `${baseOrigin}/styles/${style}`;
   const references = Array.isArray(raw.references) ? raw.references : [];
   const absoluteReferences = references.map((file) => {
     const name = String(file || "").replace(/^\/+/, "");
@@ -54,12 +31,51 @@ export function loadStyleConfig({ origin, style = getStyleName() }) {
 
   return {
     ...raw,
-    style: raw.style || safeStyle,
+    style: raw.style || style,
     prompt,
     references: absoluteReferences,
     logoUrl: `${assetBase}/logo.png`,
     styleSheetUrl: `${assetBase}/style.css`,
   };
+}
+
+async function readRawConfig(style, origin) {
+  const configPath = resolveConfigPath(style);
+  if (configPath) {
+    return JSON.parse(readFileSync(configPath, "utf8"));
+  }
+
+  // Netlify: public/styles is also published as static assets under /styles/
+  const url = `${String(origin || "").replace(/\/$/, "")}/styles/${style}/config.json`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    const error = new Error(`Config stile non trovato: ${style}`);
+    error.code = "STYLE_CONFIG_NOT_FOUND";
+    throw error;
+  }
+  return response.json();
+}
+
+/**
+ * Load public/styles/[style]/config.json and expand {references}
+ * in the prompt to absolute image URLs.
+ */
+export async function loadStyleConfig({ origin, style = getStyleName() }) {
+  const safeStyle = style.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!safeStyle) {
+    throw new Error("Invalid STYLE");
+  }
+
+  try {
+    const raw = await readRawConfig(safeStyle, origin);
+    return expandConfig(raw, { origin, style: safeStyle });
+  } catch (err) {
+    if (err?.code === "STYLE_CONFIG_NOT_FOUND") throw err;
+    const error = new Error(`Config stile non trovato: ${safeStyle}`);
+    error.cause = err;
+    error.code = "STYLE_CONFIG_NOT_FOUND";
+    throw error;
+  }
 }
 
 export function requestOrigin(reqLike) {

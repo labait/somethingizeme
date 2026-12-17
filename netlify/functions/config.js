@@ -36,10 +36,10 @@ export async function handler(event) {
         "x-forwarded-host": event.headers["x-forwarded-host"] || event.headers["X-Forwarded-Host"],
       },
     });
-    const config = loadStyleConfig({ origin });
+    const config = await loadStyleConfig({ origin });
     return netlifyJson(200, config);
   } catch (err) {
     const status = err?.code === "STYLE_CONFIG_NOT_FOUND" ? 404 : 500;
-    return netlifyJson(status, { error: err.message || "Errore nel caricamento della config" });
+    return netlifyJson(status, { error: err.message || "Failed to load style config" });
   }
 }

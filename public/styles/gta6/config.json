@@ -2,7 +2,7 @@
   "style": "gta6",
   "title": "Enter the game. One photo is enough.",
   "instructions": "Upload a portrait and Grok places you into the GTA VI reference scenes.",
-  "prompt": "Please take the uploaded image and place the character in the context of GTA 6, ensuring that the individual's features and characteristics are preserved. If the image contains a group of people, attempt to map each person accordingly, possibly using one of the reference images for guidance. Otherwise, select a single reference image, reducing the number of individuals so that the uploaded image remains the focal point. Here are the reference images: {references}",
+  "prompt": "Create a short cinematic video (a few seconds) from the uploaded photo. Place the person into a Grand Theft Auto VI / Leonida scene while preserving their face, identity, and distinctive features. Match the look, lighting, wardrobe vibe, and atmosphere of the reference images. Prefer a single clear hero subject; if there are multiple people, map them carefully or keep focus on the main person. Add natural motion and action: walking, turning, reacting, camera push-in or slight orbit, neon reflections, heat haze, traffic or city energy in the background — not a frozen still. Photoreal game-cinematic style, dynamic framing, GTA VI trailer energy. Add a short original background score in a French-electro / filter-house vibe: punchy analog bass, bright synth stabs, driving mid-tempo groove, sun-soaked neon tension — soundtrack energy only, not any existing commercial track. Reference images:\n{references}",
   "references": [
     "1.jpg",
     "2.jpg",

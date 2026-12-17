@@ -24,7 +24,7 @@ function localApiPlugin() {
                 "x-forwarded-host": req.headers["x-forwarded-host"],
               },
             });
-            const config = loadStyleConfig({ origin });
+            const config = await loadStyleConfig({ origin });
             res.statusCode = 200;
             res.setHeader("Content-Type", "application/json");
             res.setHeader("Cache-Control", "no-store");
@@ -32,7 +32,7 @@ function localApiPlugin() {
           } catch (err) {
             res.statusCode = err?.code === "STYLE_CONFIG_NOT_FOUND" ? 404 : 500;
             res.setHeader("Content-Type", "application/json");
-            res.end(JSON.stringify({ error: err.message || "Errore nel caricamento della config" }));
+            res.end(JSON.stringify({ error: err.message || "Failed to load style config" }));
           }
           return;
         }
